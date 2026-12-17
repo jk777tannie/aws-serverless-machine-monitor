@@ -1,0 +1,62 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless machine monitoring API (API Gateway, Lambda, DynamoDB)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ReadingsTable
+
+Resources:
+  ReadingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: machine_id
+          AttributeType: S
+        - AttributeName: recorded_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: machine_id
+          KeyType: HASH
+        - AttributeName: recorded_at
+          KeyType: RANGE
+
+  PostReadingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.post_reading
+      Policies:
+        - DynamoDBWritePolicy:
+            TableName: !Ref ReadingsTable
+      Events:
+        Post:
+          Type: HttpApi
+          Properties:
+            Path: /readings
+            Method: POST
+
+  GetReadingsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.get_readings
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReadingsTable
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            Path: /machines/{machine_id}/readings
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the API
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
