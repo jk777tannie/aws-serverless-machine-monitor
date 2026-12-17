@@ -38,11 +38,9 @@ pytest -q
 
 ## Deploy to your own AWS account
 
-You need an AWS account, the AWS CLI configured, and the AWS SAM CLI.
-
 ```bash
 sam build
-sam deploy --guided      # choose a stack name and region; accept the defaults otherwise
+sam deploy --guided      
 ```
 
 The output prints `ApiUrl`. Try it:
